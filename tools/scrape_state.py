@@ -48,14 +48,27 @@ def identity(job: dict) -> tuple[str, tuple[str, str]]:
     return url.rstrip("/"), (norm(company), norm(job["title"]))
 
 
-def select(jobs: list, seen: dict, tracker: set, *, strict: bool = False) -> tuple[list[dict], dict]:
-    urls, pairs = set(), set()
-    for entry in seen.values():
+def index_seen(seen: dict) -> tuple[dict, dict]:
+    """(url -> key, (company, title) -> key) over the stored history."""
+    urls, pairs = {}, {}
+    for key, entry in seen.items():
         if not isinstance(entry, dict):
             raise ValueError("job_scraper/seen_jobs.json contains a non-object entry")
         if isinstance(entry.get("url"), str):
-            urls.add(entry["url"].rstrip("/"))
-        pairs.add((norm(entry.get("company")), norm(entry.get("title"))))
+            urls.setdefault(entry["url"].rstrip("/"), key)
+        pairs.setdefault((norm(entry.get("company")), norm(entry.get("title"))), key)
+    return urls, pairs
+
+
+def find_seen(job: dict, seen: dict, index: tuple[dict, dict]) -> str | None:
+    """The stored key this job already is, by URL, company+title or key."""
+    url, pair = identity(job)
+    key = make_key(job.get("company"), job["title"], job["url"])
+    return index[0].get(url) or index[1].get(pair) or (key if key in seen else None)
+
+
+def select(jobs: list, seen: dict, tracker: set, *, strict: bool = False) -> tuple[list[dict], dict]:
+    known = index_seen(seen)
 
     # The third identity is the key `store` will write under. The pair check
     # keeps accents (`norm` is NFC + casefold) while `make_key` folds them to
@@ -77,7 +90,7 @@ def select(jobs: list, seen: dict, tracker: set, *, strict: bool = False) -> tup
             counts["invalid"].append({"index": index, "error": str(exc)})
             continue
         key = make_key(job["company"], job["title"], job["url"])
-        if url in urls or pair in pairs or key in seen:
+        if find_seen(job, seen, known) is not None:
             counts["already_seen"] += 1
         elif pair in tracker:
             counts["already_applied"] += 1
@@ -129,9 +142,11 @@ def run(args) -> int:
         for field in ("first_seen", "posted_date", "deadline", "fit", "status", "portal", "source"):
             if field not in job:
                 raise ValueError(f"job needs {field} before storage")
-        if job["fit"] not in ("high", "medium", "low") or job["status"] not in ("new", "skipped", "expired"):
+        # /list (ats, browser) does no title triage, so its fit is honestly unknown.
+        unassessed = job["fit"] is None and job["source"] in ("ats", "browser")
+        if not (unassessed or job["fit"] in ("high", "medium", "low")) or job["status"] not in ("new", "skipped", "expired"):
             raise ValueError("job has an invalid fit or status")
-        if job["source"] not in ("cli", "websearch") or not isinstance(job["portal"], str):
+        if job["source"] not in ("cli", "websearch", "ats", "browser") or not isinstance(job["portal"], str):
             raise ValueError("job has an invalid portal or source")
         key = make_key(job["company"], job["title"], job["url"])
         if key in seen:

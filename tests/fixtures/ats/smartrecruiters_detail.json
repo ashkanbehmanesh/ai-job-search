@@ -1,0 +1,15 @@
+{
+  "id": "744000001",
+  "jobAd": {
+    "sections": {
+      "jobDescription": {
+        "title": "Job Description",
+        "text": "<p>Keep example systems safe.</p>"
+      },
+      "qualifications": {
+        "title": "Qualifications",
+        "text": "<p>An engineering degree.</p>"
+      }
+    }
+  }
+}

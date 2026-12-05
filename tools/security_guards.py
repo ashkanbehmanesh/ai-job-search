@@ -112,6 +112,10 @@ ALLOWED_PERMISSIONS = {
     # the script refuses any --out that does not end in .html.
     "Bash(python tools/html_report.py:*)",
     "Bash(python3 tools/html_report.py:*)",
+    # /list's feed reader: GET through fetch_page's gate (plus Workday's fixed-body
+    # job search), writes only its gitignored cache and a temp directory.
+    "Bash(python tools/ats_feed.py:*)",
+    "Bash(python3 tools/ats_feed.py:*)",
 }
 
 # Rules that must stay in .claude/settings.json permissions.ask. An ask rule
@@ -197,6 +201,7 @@ REQUIRED_IGNORE_RULES = [
     "**/job_scraper/seen_jobs.json",
     "**/job_scraper/seen_jobs.json.bak-*",
     "**/job_scraper/notion_sync.json",
+    "**/job_scraper/list_cache/",
     "**/job_scraper/*.md",
     "*_BehavioralReport.pdf",
     "linkedin_Profile.pdf",

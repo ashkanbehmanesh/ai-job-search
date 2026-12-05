@@ -1,0 +1,27 @@
+{
+  "jobs": [
+    {
+      "id": "11",
+      "title": "Platform Engineer",
+      "location": "Exampleville",
+      "secondaryLocations": [
+        {
+          "location": "Otherton"
+        }
+      ],
+      "publishedAt": "2026-11-01T08:00:00Z",
+      "isRemote": false,
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/examplecorp/11",
+      "descriptionHtml": "<p>Run the example platform.</p>"
+    },
+    {
+      "id": "12",
+      "title": "Unlisted Role",
+      "location": "Exampleville",
+      "isListed": false,
+      "jobUrl": "https://jobs.ashbyhq.com/examplecorp/12",
+      "descriptionHtml": "<p>Hidden.</p>"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "offset": 0,
+  "limit": 100,
+  "totalFound": 1,
+  "content": [
+    {
+      "id": "744000001",
+      "name": "Safety Engineer",
+      "releasedDate": "2026-11-10T09:00:00.000Z",
+      "company": {
+        "identifier": "ExampleCorp",
+        "name": "Example Corp"
+      },
+      "location": {
+        "city": "Exampleville",
+        "region": "EX",
+        "country": "ex",
+        "remote": false
+      }
+    }
+  ]
+}

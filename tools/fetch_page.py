@@ -219,6 +219,51 @@ def _force_utf8_output() -> None:
             reconfigure(encoding="utf-8")
 
 
+class Refused(Exception):
+    """robots.txt does not permit a URL on the redirect chain."""
+
+
+def follow(url: str, out: Path, check=None, report=None) -> tuple[int, str]:
+    """GET url into out, gating the URL and every redirect target before it is
+    requested. Returns (HTTP status, final URL). Raises Refused when the gate
+    says no, and RuntimeError and friends on transport failure.
+
+    check replaces gate() (a caller with a robots cache); report receives each
+    gate verdict line."""
+    current = url
+    deadline = None
+    for redirects in range(MAX_REDIRECTS + 1):
+        if urlsplit(current).scheme.lower() not in ("http", "https"):
+            raise RuntimeError("redirect target is not http(s)")
+        rc, message = (check or gate)(current)
+        if report:
+            report(message)
+        if rc != 0:
+            raise Refused(message)
+        if deadline is None:
+            deadline = time.monotonic() + TIMEOUT_SECONDS
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("fetch exceeded the time limit")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        fd, body_name = tempfile.mkstemp(dir=out.parent, prefix=".fetch_page.", suffix=".tmp")
+        os.close(fd)  # curl may reopen the path on Windows
+        body = Path(body_name)
+        try:
+            code, location = fetch_with_curl(current, body, remaining)
+            if code in (301, 302, 303, 307, 308) and location:
+                if redirects == MAX_REDIRECTS:
+                    break
+                # Encode the header's raw bytes before resolving; preserve Unicode in the base URL.
+                current = urljoin(current, quote(location, encoding="iso-8859-1", safe=string.punctuation))
+                continue
+            os.replace(body, out)
+            return code, current
+        finally:
+            body.unlink(missing_ok=True)
+    raise RuntimeError(f"more than {MAX_REDIRECTS} redirects")
+
+
 def main(argv=None) -> int:
     _force_utf8_output()
     parser = argparse.ArgumentParser(
@@ -261,50 +306,21 @@ def main(argv=None) -> int:
         return 2
 
     try:
-        current = args.url
-        deadline = None
-        for redirects in range(MAX_REDIRECTS + 1):
-            scheme = urlsplit(current).scheme.lower()
-            if scheme not in ("http", "https"):
-                raise RuntimeError("redirect target is not http(s)")
-            rc, message = gate(current)
-            print(message)
-            if rc != 0:
-                print(
-                    "fetch_page: refused - robots.txt does not permit this path, so the "
-                    "browser-header retry does not run. Go to escalation step 4: search for "
-                    "the employer's own posting."
-                )
-                return 1
-            if deadline is None:
-                deadline = time.monotonic() + TIMEOUT_SECONDS
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError("fetch exceeded the time limit")
-            out.parent.mkdir(parents=True, exist_ok=True)
-            fd, body_name = tempfile.mkstemp(dir=out.parent, prefix=".fetch_page.", suffix=".tmp")
-            os.close(fd)  # curl may reopen the path on Windows
-            body = Path(body_name)
-            try:
-                code, location = fetch_with_curl(current, body, remaining)
-                if code in (301, 302, 303, 307, 308) and location:
-                    if redirects == MAX_REDIRECTS:
-                        raise RuntimeError(f"more than {MAX_REDIRECTS} redirects")
-                    # Encode the header's raw bytes before resolving; preserve Unicode in the base URL.
-                    current = urljoin(current, quote(location, encoding="iso-8859-1", safe=string.punctuation))
-                    continue
-                os.replace(body, out)
-                status = f"HTTP {code} size={out.stat().st_size}"
-                break
-            finally:
-                body.unlink(missing_ok=True)
+        code, _ = follow(args.url, out, report=print)
+    except Refused:
+        print(
+            "fetch_page: refused - robots.txt does not permit this path, so the "
+            "browser-header retry does not run. Go to escalation step 4: search for "
+            "the employer's own posting."
+        )
+        return 1
     except Exception as exc:  # transport failures of any shape: report, exit 2
         # Only RuntimeError text is ours; other messages can quote a site-controlled URL.
         detail = f": {exc}" if type(exc) is RuntimeError else ""
         print(f"fetch_page: {type(exc).__name__}{detail}", file=sys.stderr)
         return 2
 
-    print(f"{status} saved={out}")
+    print(f"HTTP {code} size={out.stat().st_size} saved={out}")
     if args.text:
         print("--- text ---")
         print(strip_tags(decode_page(out.read_bytes()), args.max_chars))

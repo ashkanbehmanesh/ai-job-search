@@ -323,7 +323,31 @@ def _allowed(groups, agent, path, seen):
 def allowed(text, agent, path):
     return _allowed(_groups(text), agent, path, {})
 
-def gate(url):
+def _policy(robots):
+    """(code, text) of a readable policy (200 or 404), or (None, last failure)."""
+    last = 'no attempt'
+    for ua in ('Claude-User', BROWSER):
+        try:
+            text, code = _fetch(robots, ua)
+        except Exception as e:
+            last = str(e) if type(e) is RuntimeError else type(e).__name__; continue
+        if code == 404:
+            return 404, ''
+        if code == 200:
+            if not is_robots_body(text):
+                last = 'HTTP 200 but the body is not a robots.txt'
+                continue
+            if has_undecodable_rule(text):
+                last = 'HTTP 200 but a User-agent/Allow/Disallow line is not valid UTF-8'
+                continue
+            return 200, text
+        last = 'HTTP %d' % code
+    return None, last
+
+def gate(url, cache=None):
+    """(0 or 1, verdict line) for url. A caller making many requests may pass a
+    dict as `cache` to read each origin's robots.txt once; every path is still
+    judged against it."""
     parts = urlsplit(url)  # urlsplit lower-cases the scheme
     # Only http(s) with a host is a page this tool can have a policy for; any
     # other input fails closed before curl is asked anything.
@@ -337,25 +361,16 @@ def gate(url):
     if len(path) > MAX_PATH:
         return 1, f'UNCONFIRMED (path longer than {MAX_PATH} characters) - do not retry, go to step 3'
     robots = f'{parts.scheme}://{parts.netloc}/robots.txt'
-    body, last = None, 'no attempt'
-    for ua in ('Claude-User', BROWSER):
-        try:
-            text, code = _fetch(robots, ua)
-        except Exception as e:
-            last = str(e) if type(e) is RuntimeError else type(e).__name__; continue
-        if code == 404:
-            return 0, 'ALLOWED - no robots.txt published'
-        if code == 200:
-            if not is_robots_body(text):
-                last = 'HTTP 200 but the body is not a robots.txt'
-                continue
-            if has_undecodable_rule(text):
-                last = 'HTTP 200 but a User-agent/Allow/Disallow line is not valid UTF-8'
-                continue
-            body = text; break
-        last = 'HTTP %d' % code
-    if body is None:
-        return 1, 'UNCONFIRMED (%s) - do not retry, go to step 3' % last
+    policy = cache.get(robots) if cache is not None else None
+    if policy is None:
+        policy = _policy(robots)
+        if cache is not None:
+            cache[robots] = policy
+    code, body = policy
+    if code == 404:
+        return 0, 'ALLOWED - no robots.txt published'
+    if code != 200:
+        return 1, 'UNCONFIRMED (%s) - do not retry, go to step 3' % body
     groups, seen = _groups(body), {}
     # Without a Claude-User group both checks read the same '*' rules.
     for a in ('Claude-User', '*') if 'claude-user' in groups else ('Claude-User',):

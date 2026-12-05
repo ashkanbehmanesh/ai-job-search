@@ -175,7 +175,7 @@ This runs the full workflow: evaluate fit, draft CV + cover letter, review with 
 
 ## Commands
 
-`/setup`, `/scrape`, and `/apply` form the core workflow. Ten more commands extend it once your profile is in place.
+`/setup`, `/scrape`, and `/apply` form the core workflow. Eleven more commands extend it once your profile is in place.
 
 | Command | What it does |
 |---|---|
@@ -183,6 +183,7 @@ This runs the full workflow: evaluate fit, draft CV + cover letter, review with 
 | **`/scrape`** | Searches job portals for postings that match your profile |
 | **`/apply`** | Evaluates fit, then drafts, reviews, and compiles a tailored CV and cover letter |
 | `/rank` | Batch-scores a scrape into a ranked shortlist |
+| `/list` | Ranks every open job on a company's own careers site |
 | `/interview` | Builds a stage-specific prep pack and runs a mock interview |
 | `/outcome` | Records results, archives what you sent, and drafts follow-ups |
 | `/gmail-sync` | Proposes application status updates from your Gmail |
@@ -202,6 +203,7 @@ This runs the full workflow: evaluate fit, draft CV + cover letter, review with 
 - **`/notion-sync`** publishes a one-way, read-only view of the pipeline into a Notion database via the official Notion MCP server (OAuth, no API keys) - one row per ranked job plus every tracked application, with a write-once briefing page per row. The repo files stay the system of record: nothing syncs back, and documents sync as filenames only. Complements `/html-report`: that is the deep offline dashboard you regenerate at your desk; this is the glanceable live view from anywhere Notion runs (desktop, web, phone).
 - **`/gmail-sync`** reads your Gmail (via the Gmail connector) for status signals on your open applications - interview invites, assessment links, offers, rejections - and proposes them as a batch for you to approve before anything is written to the tracker or `outcome.md`, citing the source email on every proposed change. Offers stop short of proposing `hired`/`offer_declined` since that's your call; conflicting or unmatched signals get flagged for a manual `/outcome` pass instead of guessed.
 - **`/rank`** bridges `/scrape` and `/apply`: it batch-scores all newly scraped postings against the fit framework (parallel agents fetch each posting and score the five evaluation dimensions) and returns a ranked shortlist with honest per-job strengths and gaps. Deal-breakers veto, deadlines get urgency flags, dead postings get marked expired. Pick a number and it hands off to the full `/apply` workflow.
+- **`/list <company website>`** reads one employer's whole job board and ranks it against your profile. `tools/ats_feed.py` finds the careers page and reads the job system behind it (Workday, SAP SuccessFactors, Personio, Greenhouse, Lever, SmartRecruiters, Ashby, `JobPosting` JSON-LD) using public endpoints with no API keys, drops jobs outside your location rules and ones you have already seen, and only then spends a model: cheap subagents score the rest with the `/rank` framework. You see the Excellent and Good matches (`--all` shows the rest; `--limit N` and `--refresh` also work), and picking a number starts `/apply`. `robots.txt` is enforced on every request, so a job system that refuses automated clients (SmartRecruiters' posting API does) is reported, not worked around. Careers pages that list jobs only through JavaScript need the optional Playwright (`pip install playwright && playwright install chromium`).
 - **`/expand`** enriches your profile by scanning public sources you've already linked in it (GitHub repos, portfolio site, Kaggle, Google Scholar) and looking up syllabi for named courses and certifications. Discovered competencies are added to your profile with a source tag. Useful right after `/setup` to surface skills that documents alone don't make explicit.
 - **`/upskill`** analyzes the gap between your profile, your tracked job postings, and your ranked-but-untracked postings (`/rank`'s recorded gaps in `job_scraper/seen_jobs.json`) — or a single posting via `/upskill <URL>`. Produces a prioritized heatmap of skill gaps and a learning plan with web-searched study resources and time estimates. Useful for career planning between applications.
 - **`/html-report`** runs `tools/html_report.py` to generate a self-contained HTML dashboard from `job_search_tracker.csv` and the application archives: a KPI strip, funnel, status, applications-over-time, stage, sector and channel charts (inline SVG and CSS), a follow-up table and a sortable, filterable applications table, with system fonts and light and dark themes. Opens directly in a browser, fully offline. Re-run it any time after `/apply` or `/outcome` adds new entries.
@@ -378,6 +380,7 @@ ai-job-search/
 │   │   ├── add-template.md            # /add-template register custom templates (LaTeX, Typst, ...)
 │   │   ├── add-portal.md              # /add-portal generate a job-portal search skill for your market
 │   │   ├── rank.md                    # /rank triage scraped jobs into a ranked shortlist
+│   │   ├── list.md                    # /list rank every open job on a company's careers site
 │   │   ├── outcome.md                 # /outcome record application results, archive materials
 │   │   ├── gmail-sync.md              # /gmail-sync auto-detect application status from Gmail
 │   │   ├── interview.md               # /interview stage-specific prep pack + mock interview
@@ -419,6 +422,7 @@ ai-job-search/
 ├── .github/workflows/upstream-watch.yml  # Weekly upstream triage into a rolling issue (reports only)
 ├── salary_lookup.py                   # Salary benchmarking tool (BYO data)
 ├── tools/
+│   ├── ats_feed.py                    # /list: find a careers page, read its job system, filter and dedupe
 │   ├── check_framework_version.py     # CI check: framework_version bumped when skill files change
 │   ├── check_upstream_updates.py      # Preview which personalized files an upstream update touches
 │   ├── convert_salary_excel.py        # Convert salary Excel to JSON
