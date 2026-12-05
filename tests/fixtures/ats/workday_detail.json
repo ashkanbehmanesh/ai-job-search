@@ -1,0 +1,11 @@
+{
+  "jobPostingInfo": {
+    "title": "Systems Engineer",
+    "jobDescription": "<p>Integrate example systems.</p>",
+    "location": "Exampleville",
+    "additionalLocations": [
+      "Otherton"
+    ],
+    "startDate": "2026-12-01"
+  }
+}

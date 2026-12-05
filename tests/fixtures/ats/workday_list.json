@@ -1,0 +1,17 @@
+{
+  "total": 2,
+  "jobPostings": [
+    {
+      "title": "Systems Engineer",
+      "externalPath": "/job/Exampleville/Systems-Engineer_R1",
+      "locationsText": "Exampleville",
+      "postedOn": "Posted Today"
+    },
+    {
+      "title": "Field Engineer",
+      "externalPath": "/job/Otherton/Field-Engineer_R2",
+      "locationsText": "2 Locations",
+      "postedOn": "Posted 3 Days Ago"
+    }
+  ]
+}

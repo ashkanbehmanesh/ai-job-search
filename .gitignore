@@ -28,6 +28,8 @@ salary_data.json
 # Backups written by `tools/job_key.py --audit --migrate` hold the same history.
 **/job_scraper/seen_jobs.json.bak-*
 **/job_scraper/notion_sync.json
+# /list's per-company cache: which employers were looked at, and their postings.
+**/job_scraper/list_cache/
 **/job_scraper/*.md
 *_BehavioralReport.pdf
 linkedin_Profile.pdf

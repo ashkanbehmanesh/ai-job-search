@@ -1,0 +1,25 @@
+[
+  {
+    "id": "abc-1",
+    "text": "Test Engineer",
+    "hostedUrl": "https://jobs.lever.co/examplecorp/abc-1",
+    "createdAt": 1795000000000,
+    "workplaceType": "hybrid",
+    "categories": {
+      "location": "Exampleville",
+      "allLocations": [
+        "Exampleville",
+        "Otherton"
+      ],
+      "team": "Other"
+    },
+    "description": "<p>Verify example systems.</p>",
+    "lists": [
+      {
+        "text": "What you will do",
+        "content": "<li>Write test benches</li>"
+      }
+    ],
+    "additional": "<p>Thirty days of leave.</p>"
+  }
+]

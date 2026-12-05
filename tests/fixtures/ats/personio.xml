@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<workzag-jobs>
+  <position>
+    <id>9001</id>
+    <subcompany>Example Corp GmbH &amp; Co. KG</subcompany>
+    <office>Exampleville</office>
+    <additionalOffices><office>Otherton</office></additionalOffices>
+    <department>Sales</department>
+    <name>Embedded Software Engineer</name>
+    <jobDescriptions>
+      <jobDescription><name>Your tasks</name><value><![CDATA[<p>Write example firmware.</p>]]></value></jobDescription>
+    </jobDescriptions>
+    <createdAt>2026-11-12T10:00:00+00:00</createdAt>
+  </position>
+</workzag-jobs>
